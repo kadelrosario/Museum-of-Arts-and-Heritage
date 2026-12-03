@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Museum of Arts &amp; Heritage</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #050403; }
+
+  /* Banner: full screen (designed at 1440 x 1024) */
+  .banner {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+    background: #050403;
+  }
+
+  /* Fallback (also shown until WebGL is ready) */
+  .banner img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 52% top;
+    filter: brightness(0.38) saturate(0.8);
+    pointer-events: none;
+    user-select: none;
+  }
+  @media (max-width: 599px) {
+    .banner img { object-position: center; } /* phone: original centred fill */
+  }
+
+  .banner canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity .4s ease;
+  }
+  .banner canvas.ready { opacity: 1; }
+
+  /* Soft vignette for depth */
+  .banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+
+  /* The banner sinks into darkness at the bottom, like a dim church interior */
+  .banner-fade {
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: clamp(140px, 26vh, 300px);
+    z-index: 2;                 /* above the light and the vignette */
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+      rgba(5,4,3,0)    0%,
+      rgba(5,4,3,.10) 20%,
+      rgba(5,4,3,.30) 40%,
+      rgba(5,4,3,.58) 60%,
+      rgba(5,4,3,.84) 80%,
+      #050403        100%);
+  }
+
+  /* ================= What's New ================= */
+  @font-face {
+    font-family: "AmstelvarAlpha";
+    src: local("AmstelvarAlpha"), local("Amstelvar"),
+         url("fonts/Amstelvar-Roman.ttf") format("truetype");
+    font-weight: 100 1000;
+    font-display: swap;
+  }
+
+  .whats-new {
+    --ink: #111;
+    --muted: #8c8c8c;
+    background: #f5f1ea;
+    color: var(--ink);
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    padding: 56px 60px 96px;
+    position: relative;
+  }
+
+  /* Thin warm divider between the dark banner and the white section,
+     like a line of light at the edge of the glass */
+  .whats-new::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg,
+      rgba(201,160,88,0) 0%,
+      rgba(201,160,88,.85) 30%,
+      rgba(230,196,128,1) 50%,
+      rgba(201,160,88,.85) 70%,
+      rgba(201,160,88,0) 100%);
+  }
+  .whats-new::after {          /* faint glow spilling onto the white */
+    content: "";
+    position: absolute;
+    top: 2px; left: 15%; right: 15%;
+    height: 18px;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0%, rgba(214,174,100,.22), transparent 70%);
+  }
+
+  .whats-new h2 {
+    font-weight: 400;
+    font-size: clamp(44px, 5vw, 72px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    margin: 0 0 48px;
+  }
+
+  .events {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 1050px;
+    display: grid;
+    gap: 40px;
+  }
+
+  .event {
+    display: grid;
+    grid-template-columns: 285px 1fr;
+    column-gap: 24px;
+    align-items: center;
+  }
+
+  .event img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 285 / 240;
+    object-fit: cover;
+  }
+
+  .event-body {
+    text-align: center;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .event h3 {
+    font-weight: 400;
+    font-size: 34px;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .event .tags {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 2px 0 14px;
+  }
+
+  .event .desc {
+    font-size: 18px;
+    line-height: 1.1;
+    margin: 0 0 12px;
+  }
+
+  .event .dates {
+    font-size: 17px;
+    margin: 0 0 16px;
+  }
+
+  @media (min-width: 901px) {
+    .event h3 { white-space: nowrap; } /* one-line titles on desktop, as in the design */
+    .event .desc { font-size: 17px; }
+  }
+
+  /* ================= Featured Masterpiece ================= */
+  .featured {
+    --gold: #9a7533;            /* deeper gold so it reads on the light background */
+    --text: #1a1714;
+    --muted: #6f675c;
+    position: relative;
+    background: #f5f1ea;        /* same warm off-white as Explore the Collections */
+    color: var(--text);
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    padding-top: 112px;
+    padding-bottom: 120px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: 72px;
+    align-items: center;
+  }
+  .featured::before {           /* the same line of gold light used under the banner */
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(214,174,100,.7) 50%, transparent);
+  }
+  .featured-media {
+    position: relative;
+    margin: 0;
+  }
+  .featured-media img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 63% 18%;    /* Mary and the Child */
+  }
+  .featured-media::after {      /* thin gold frame set inside the picture */
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border: 1px solid rgba(214,174,100,.55);
+    pointer-events: none;
+  }
+  .featured-media figcaption {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+  }
+  .eyebrow {
+    margin: 0 0 18px;
+    font-size: 13px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .featured h2 {
+    font-weight: 400;
+    font-size: clamp(40px, 4.4vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+  }
+  .featured .meta {
+    margin: 0 0 28px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .featured .lead {
+    margin: 0 0 18px;
+    font-size: 19px;
+    line-height: 1.55;
+  }
+  .featured .lead + .lead { color: #4a443c; font-size: 17px; }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    column-gap: 48px;
+    margin: 36px 0 40px;
+    padding: 24px 0 0;
+    border-top: 1px solid rgba(154,117,51,.3);
+  }
+  .facts div { margin: 0; }
+  .facts dt {
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .facts dd {
+    margin: 0;
+    font-size: 30px;
+    color: var(--gold);
+    line-height: 1;
+  }
+  /* One button style for the whole page */
+  .btn-outline {
+    display: inline-block;
+    padding: 12px 30px;
+    border: 1px solid #9a7533;
+    background: transparent;
+    color: #9a7533;
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    font-size: 15px;
+    letter-spacing: .04em;
+    text-decoration: none;
+    transition: background-color .25s ease, color .25s ease;
+  }
+  .btn-outline:hover,
+  .btn-outline:focus-visible { background: #9a7533; color: #f5f1ea; }
+  .btn-outline:focus-visible { outline: 2px solid #9a7533; outline-offset: 3px; }
+  .symphony .btn-outline { margin-top: 40px; }
+
+  /* ================= Explore the Collections ================= */
+  .collections {
+    --ink: #1a1714;
+    --muted: #6f675c;
+    background: #f5f1ea;
+    color: var(--ink);
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    padding-top: 104px;
+    padding-bottom: 112px;
+    text-align: center;
+  }
+  .collections .eyebrow { color: #9a7533; }
+  /* All sections below the banner share one background, so a soft gold hairline marks each new section */
+  .collections, .visit { position: relative; }
+  .featured + .collections::before,
+  .collections + .symphony::before,
+  .symphony + .visit::before {
+    content: "";
+    position: absolute;
+    top: 0; left: var(--side); right: var(--side);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(154,117,51,.45) 50%, transparent);
+  }
+  .collections h2 {
+    font-weight: 400;
+    font-size: clamp(40px, 4.4vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 16px;
+  }
+  .collections .intro {
+    max-width: 620px;
+    margin: 0 auto 56px;
+    font-size: 18px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .collection-grid {
+    list-style: none;
+    margin: 0 0 64px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    text-align: left;
+  }
+  .collection-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+  .collection-card .photo {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #222;
+  }
+  .collection-card img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .collection-card .photo::after {     /* thin gold frame that appears on hover */
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(226,191,124,0);
+    transition: border-color .4s ease;
+    pointer-events: none;
+  }
+  .collection-card .text { padding-top: 24px; flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+  .collection-card .kicker {
+    display: block;
+    font-size: 12px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: #9a7533;
+    margin-bottom: 8px;
+  }
+  .collection-card h3 {
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 0 0 12px;
+  }
+  .collection-card p {
+    margin: 0 0 18px;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .collection-card .more {
+    margin-top: auto;
+    font-size: 15px;
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 2px;
+  }
+  .collection-card .more::after {
+    content: "→";
+    display: inline-block;
+    margin-left: 6px;
+    transition: transform .3s ease;
+  }
+  .collection-card:hover img,
+  .collection-card:focus-visible img { transform: scale(1.05); }
+  .collection-card:hover .photo::after,
+  .collection-card:focus-visible .photo::after { border-color: rgba(226,191,124,.8); }
+  .collection-card:hover .more::after,
+  .collection-card:focus-visible .more::after { transform: translateX(4px); }
+  .collection-card:focus-visible { outline: 2px solid #9a7533; outline-offset: 6px; }
+
+  @media (max-width: 900px) {
+    .featured {
+      grid-template-columns: 1fr;
+      row-gap: 48px;
+      padding-top: 80px;
+      padding-bottom: 88px;
+    }
+    .featured-media img { aspect-ratio: 4 / 3; object-position: 60% 22%; }
+    .collections { padding-top: 80px; padding-bottom: 88px; }
+    .collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+    .collection-card h3 { font-size: 24px; }
+    .collection-card p { font-size: 15px; }
+  }
+  @media (max-width: 599px) {
+    .featured { padding-top: 56px; padding-bottom: 64px; row-gap: 32px; }
+    .featured-media img { aspect-ratio: 1 / 1; }
+    .featured .lead { font-size: 17px; }
+    .featured .lead + .lead { font-size: 16px; }
+    .facts { column-gap: 24px; }
+    .facts dd { font-size: 24px; }
+    .collections { padding-top: 56px; padding-bottom: 64px; }
+    .collections .intro { font-size: 16px; margin-bottom: 36px; }
+    .collection-grid { grid-template-columns: 1fr; gap: 48px; margin-bottom: 48px; }
+    .collection-card .photo { aspect-ratio: 4 / 3; }
+    .collection-card .text { padding-top: 18px; }
+    .collection-card h3 { font-size: 26px; }
+    .collection-card p { font-size: 16px; }
+  }
+
+  /* ================= A Symphony of Art ================= */
+  .symphony {
+    --bg: #f5f1ea;
+    position: relative;
+    color: #1a1714;
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    background: var(--bg);
+    padding: 72px 32px 200px;
+    text-align: center;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+
+  .symphony-media {
+    margin: 0 auto;
+    max-width: 1092px;
+  }
+
+  /* The photo's edges dissolve into the background */
+  .symphony-media img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1092 / 615;
+    object-fit: cover;
+    /* Rectangular photo whose edges fade out gradually (eased, not linear),
+       so neither the sides nor the corners show as a visible border */
+    -webkit-mask-image:
+      linear-gradient(to right, rgba(0,0,0,0.000) 0.0%, rgba(0,0,0,0.001) 3.8%, rgba(0,0,0,0.027) 7.5%, rgba(0,0,0,0.127) 11.2%, rgba(0,0,0,0.330) 15.0%, rgba(0,0,0,0.598) 18.8%, rgba(0,0,0,0.840) 22.5%, rgba(0,0,0,0.974) 26.2%, rgba(0,0,0,1.000) 30.0%, rgba(0,0,0,1.000) 70.0%, rgba(0,0,0,0.974) 73.8%, rgba(0,0,0,0.840) 77.5%, rgba(0,0,0,0.598) 81.2%, rgba(0,0,0,0.330) 85.0%, rgba(0,0,0,0.127) 88.8%, rgba(0,0,0,0.027) 92.5%, rgba(0,0,0,0.001) 96.2%, rgba(0,0,0,0.000) 100.0%),
+      linear-gradient(to bottom, rgba(0,0,0,0.000) 0.0%, rgba(0,0,0,0.001) 3.5%, rgba(0,0,0,0.027) 7.0%, rgba(0,0,0,0.127) 10.5%, rgba(0,0,0,0.330) 14.0%, rgba(0,0,0,0.598) 17.5%, rgba(0,0,0,0.840) 21.0%, rgba(0,0,0,0.974) 24.5%, rgba(0,0,0,1.000) 28.0%, rgba(0,0,0,1.000) 58.0%, rgba(0,0,0,0.974) 63.2%, rgba(0,0,0,0.840) 68.5%, rgba(0,0,0,0.598) 73.8%, rgba(0,0,0,0.330) 79.0%, rgba(0,0,0,0.127) 84.2%, rgba(0,0,0,0.027) 89.5%, rgba(0,0,0,0.001) 94.8%, rgba(0,0,0,0.000) 100.0%);
+    -webkit-mask-composite: source-in;
+            mask-image:
+      linear-gradient(to right, rgba(0,0,0,0.000) 0.0%, rgba(0,0,0,0.001) 3.8%, rgba(0,0,0,0.027) 7.5%, rgba(0,0,0,0.127) 11.2%, rgba(0,0,0,0.330) 15.0%, rgba(0,0,0,0.598) 18.8%, rgba(0,0,0,0.840) 22.5%, rgba(0,0,0,0.974) 26.2%, rgba(0,0,0,1.000) 30.0%, rgba(0,0,0,1.000) 70.0%, rgba(0,0,0,0.974) 73.8%, rgba(0,0,0,0.840) 77.5%, rgba(0,0,0,0.598) 81.2%, rgba(0,0,0,0.330) 85.0%, rgba(0,0,0,0.127) 88.8%, rgba(0,0,0,0.027) 92.5%, rgba(0,0,0,0.001) 96.2%, rgba(0,0,0,0.000) 100.0%),
+      linear-gradient(to bottom, rgba(0,0,0,0.000) 0.0%, rgba(0,0,0,0.001) 3.5%, rgba(0,0,0,0.027) 7.0%, rgba(0,0,0,0.127) 10.5%, rgba(0,0,0,0.330) 14.0%, rgba(0,0,0,0.598) 17.5%, rgba(0,0,0,0.840) 21.0%, rgba(0,0,0,0.974) 24.5%, rgba(0,0,0,1.000) 28.0%, rgba(0,0,0,1.000) 58.0%, rgba(0,0,0,0.974) 63.2%, rgba(0,0,0,0.840) 68.5%, rgba(0,0,0,0.598) 73.8%, rgba(0,0,0,0.330) 79.0%, rgba(0,0,0,0.127) 84.2%, rgba(0,0,0,0.027) 89.5%, rgba(0,0,0,0.001) 94.8%, rgba(0,0,0,0.000) 100.0%);
+            mask-composite: intersect;
+  }
+
+  .symphony h2 {
+    position: relative;
+    font-weight: 300;
+    font-size: clamp(48px, 11.5cqi, 184px); /* sizes to the section width, so it never gets cut off */
+    line-height: 1;
+    letter-spacing: -0.015em;
+    margin: -0.62em 0 0;     /* title overlaps the bottom of the photo, as in the design */
+    white-space: nowrap;
+  }
+
+  .symphony-text {
+    max-width: 840px;
+    margin: 40px auto 0;
+    font-size: 19px;
+    line-height: 1.2;
+    color: #3a352e;
+  }
+
+  .symphony-details {
+    position: absolute;
+    left: 26px;
+    bottom: 72px;
+    margin: 0;
+    text-align: left;
+    font-size: 24px;
+    line-height: 1.2;
+    font-style: normal;
+  }
+
+  /* Tablet */
+  @media (max-width: 900px) {
+    .symphony { padding: 64px 24px 210px; }
+    .symphony-text { font-size: 17px; }
+    .symphony-details { font-size: 20px; }
+  }
+
+  /* Phone */
+  @media (max-width: 599px) {
+    .symphony { padding: 48px 16px 88px; }
+    .symphony h2 { font-size: 15vw; margin-top: -0.5em; white-space: normal; }
+    .symphony-text { font-size: 16px; margin-top: 28px; }
+    .symphony .btn-outline { margin-top: 28px; }
+    .symphony-details {
+      position: static;
+      margin-top: 40px;
+      text-align: center;
+      font-size: 18px;
+    }
+  }
+
+  /* Tablet */
+  @media (max-width: 900px) {
+    .whats-new { padding: 48px 32px 80px; }
+    .event { grid-template-columns: 240px 1fr; }
+    .event h3 { font-size: 28px; }
+    .event .desc { font-size: 16px; }
+  }
+
+  /* Phone: image on top, text below */
+  @media (max-width: 599px) {
+    .whats-new { padding: 40px 16px 64px; }
+    .whats-new h2 { margin-bottom: 32px; }
+    .events { gap: 48px; }
+    .event { grid-template-columns: 1fr; row-gap: 20px; }
+    .event h3 { font-size: 26px; }
+  }
+
+  /* ================= Admission · Hours · Location ================= */
+  .visit {
+    --ink: #111;
+    --muted: #6f6f6f;
+    --rule: #e2d9cb;
+    background: #f5f1ea;
+    color: var(--ink);
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    padding-top: 72px;
+    padding-bottom: 96px;
+  }
+
+  .visit h2 {
+    font-weight: 400;
+    font-size: clamp(40px, 4.5vw, 64px);
+    line-height: 1.1;
+    margin: 0 0 28px;
+  }
+
+  .visit-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 72px;
+    row-gap: 56px;
+  }
+
+  .visit table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 17px;
+  }
+  .visit th {
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .visit td {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .visit .num { text-align: right; white-space: nowrap; }
+  .visit .closed td { color: var(--muted); }
+  .visit .closed td:last-child { letter-spacing: .06em; font-size: 14px; }
+
+  .visit-location {
+    margin-top: 88px;
+    text-align: center;
+  }
+  .visit-location-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 72px;
+    text-align: left;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .visit h3 {
+    font-weight: 600;
+    font-size: 20px;
+    margin: 0 0 12px;
+  }
+  .visit address {
+    font-style: normal;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .visit address p { margin: 0 0 12px; }
+  .visit address strong { font-weight: 600; }
+  .visit ul {
+    margin: 0;
+    padding-left: 1.1em;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .visit li { margin-bottom: 6px; }
+  .visit li::marker { color: var(--muted); }
+
+  /* Tablet */
+  @media (max-width: 900px) {
+    .visit { padding-top: 56px; padding-bottom: 80px; }
+    .visit-top { column-gap: 40px; }
+    .visit-location-body { column-gap: 40px; }
+    .visit table, .visit address, .visit ul { font-size: 16px; }
+  }
+
+  /* Phone: everything stacks */
+  @media (max-width: 599px) {
+    .visit { padding-top: 44px; padding-bottom: 64px; }
+    .visit-top { grid-template-columns: 1fr; row-gap: 48px; }
+    .visit h2 { margin-bottom: 20px; }
+    .visit-location { margin-top: 56px; text-align: left; }
+    .visit-location-body { grid-template-columns: 1fr; row-gap: 28px; }
+  }
+
+  /* ================= Footer ================= */
+  /* Smooth scrolling is handled by Lenis (see bottom of the page); this is the no-JS fallback */
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  .site-footer {
+    --fg: #f2efe9;
+    --muted: #9a958c;
+    --rule: rgba(255,255,255,.12);
+    --gold: #d6ae64;
+    position: relative;
+    background: #0d0c0b;
+    color: var(--fg);
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    padding-top: 80px;
+    padding-bottom: 32px;
+  }
+  /* Thin line of warm light along the top edge, echoing the stained glass */
+  .site-footer::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold) 50%, transparent);
+    opacity: .7;
+  }
+
+  .footer-main {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    column-gap: 56px;
+    row-gap: 48px;
+  }
+
+  .footer-brand .name {
+    font-weight: 400;
+    font-size: clamp(30px, 2.8vw, 40px);
+    line-height: 1.1;
+    margin: 0 0 16px;
+  }
+  .footer-brand p {
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0;
+    max-width: 34ch;
+  }
+
+  .footer-col h3 {
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 8px 0 18px;
+  }
+  .footer-col ul { list-style: none; margin: 0; padding: 0; }
+  .footer-col li { margin-bottom: 10px; }
+  .footer-col address,
+  .footer-col p {
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1.55;
+    margin: 0 0 12px;
+  }
+  .footer-col .muted { color: var(--muted); }
+
+  .site-footer a {
+    color: var(--fg);
+    font-size: 16px;
+    text-decoration: none;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size .25s ease, color .2s ease;
+  }
+  .site-footer a:hover,
+  .site-footer a:focus-visible { background-size: 100% 1px; color: #fff; }
+  .site-footer a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+  .footer-bottom {
+    margin-top: 72px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .footer-bottom p { margin: 0; }
+  .footer-bottom ul { display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; margin: 0; padding: 0; }
+  .footer-bottom a { font-size: 14px; color: var(--muted); }
+
+  /* Tablet: brand on its own row, three columns below */
+  @media (max-width: 900px) {
+    .site-footer { padding-top: 64px; }
+    .footer-main { grid-template-columns: repeat(3, 1fr); column-gap: 32px; }
+    .footer-brand { grid-column: 1 / -1; }
+  }
+
+  /* Phone: one column */
+  @media (max-width: 599px) {
+    .site-footer { padding-top: 56px; padding-bottom: 28px; }
+    .footer-main { grid-template-columns: 1fr; row-gap: 36px; }
+    .footer-bottom { margin-top: 48px; flex-direction: column; align-items: flex-start; }
+  }
+
+  /* ================= Page gutter (every section after the hero banner) =================
+     Backgrounds run edge to edge; content stays in the middle, inside equal left/right
+     gutters. On very wide screens the content stops growing at --content-max and centres. */
+  :root { --gutter: 120px; --content-max: 1200px; }
+  @media (max-width: 900px) { :root { --gutter: 48px; } }
+  @media (max-width: 599px) { :root { --gutter: 20px; } }
+
+  .whats-new,
+  .featured,
+  .collections,
+  .symphony,
+  .visit,
+  .site-footer {
+    --side: max(var(--gutter), calc((100% - var(--content-max)) / 2));
+    padding-left: var(--side);
+    padding-right: var(--side);
+  }
+  .events,
+  .symphony-media { max-width: none; }
+  .symphony-details { left: var(--side); }
+  /* ================= Sticky menu bar =================
+     Over the banner: see-through (glass). Past the banner: solid black. */
+  :root { --nav-h: 84px; }
+  @media (max-width: 900px) { :root { --nav-h: 68px; } }
+
+  .site-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 50;
+    height: var(--nav-h);
+    padding: 0 var(--gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    font-family: "AmstelvarAlpha", "Times New Roman", Georgia, serif;
+    color: #f5f1ea;
+    background: rgba(10, 8, 6, 0);
+    border-bottom: 1px solid rgba(245, 241, 234, .14);
+    transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .45s ease;
+    pointer-events: none;         /* empty parts of the bar don't block the banner's light */
+  }
+  .site-nav > * { pointer-events: auto; }
+  /* a faint shade at the very top so white text reads over the bright glass */
+  .site-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -40px;
+    z-index: -1;
+    background: linear-gradient(to bottom, rgba(5,4,3,.55), rgba(5,4,3,0));
+    transition: opacity .45s ease;
+    pointer-events: none;
+  }
+
+  /* Solid state (past the banner) */
+  .site-nav.is-solid {
+    background: rgba(13, 12, 11, 1);       /* same near-black as the footer */
+    color: #f5f1ea;
+    border-bottom-color: rgba(214, 174, 100, .35);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+  }
+  .site-nav.is-solid::before { opacity: 0; }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav-logo .mark {               /* small arched-window emblem */
+    width: 22px; height: 30px;
+    border: 1.5px solid currentColor;
+    border-radius: 11px 11px 2px 2px;
+    position: relative;
+    opacity: .9;
+  }
+  .nav-logo .mark::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 4px; bottom: 4px;
+    width: 1.5px;
+    background: currentColor;
+    transform: translateX(-50%);
+  }
+  .nav-logo .name {
+    font-size: 21px;
+    letter-spacing: .01em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav-links a {
+    position: relative;
+    color: inherit;
+    text-decoration: none;
+    font-size: 16px;
+    letter-spacing: .03em;
+    padding: 6px 0;
+    white-space: nowrap;
+  }
+  .nav-links a:not(.nav-cta)::after {   /* gold underline that grows on hover */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: #d6ae64;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .3s ease;
+  }
+  .nav-links a:not(.nav-cta):hover::after,
+  .nav-links a:not(.nav-cta):focus-visible::after { transform: scaleX(1); }
+
+  /* Menu button: same gold outline as the page's buttons, lighter gold over the dark banner */
+  .nav-links .nav-cta {
+    padding: 9px 22px;
+    border: 1px solid #e2bf7c;
+    color: #e2bf7c;
+    font-size: 15px;
+    transition: background-color .25s ease, color .25s ease, border-color .45s ease;
+  }
+  .nav-links .nav-cta:hover,
+  .nav-links .nav-cta:focus-visible { background: #e2bf7c; color: #1a1714; }
+  .site-nav a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+  /* Hamburger (tablet & phone) */
+  .nav-toggle {
+    display: none;
+    flex: none;
+    width: 44px; height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    position: relative;
+  }
+  .nav-toggle span {
+    position: absolute;
+    left: 10px; right: 10px;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform .3s ease, opacity .2s ease, top .3s ease;
+  }
+  .nav-toggle span:nth-child(1) { top: 15px; }
+  .nav-toggle span:nth-child(2) { top: 21px; }
+  .nav-toggle span:nth-child(3) { top: 27px; }
+  .nav-open .nav-toggle span:nth-child(1) { top: 21px; transform: rotate(45deg); }
+  .nav-open .nav-toggle span:nth-child(2) { opacity: 0; }
+  .nav-open .nav-toggle span:nth-child(3) { top: 21px; transform: rotate(-45deg); }
+
+  /* Anchored sections stop below the bar instead of under it */
+  section[id]:not(#banner) { scroll-margin-top: var(--nav-h); }
+
+  @media (max-width: 1320px) {
+    .nav-links { gap: 26px; }
+    .nav-logo .name { font-size: 19px; }
+  }
+  @media (max-width: 1199px) {   /* tablets & phones: hamburger menu (also keeps the links from crowding) */
+    .nav-toggle { display: block; z-index: 2; }
+    .site-nav nav { position: absolute; }   /* the menu panel is full-screen, so it takes no room in the bar */
+    .nav-logo { z-index: 2; }
+    .nav-logo .name { font-size: 18px; }
+    .nav-links {               /* full-screen menu panel */
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+      background: #0d0c0b;
+      color: #f5f1ea;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-12px);
+      transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
+    }
+    .nav-links a { font-size: 28px; }
+    .nav-links .nav-cta { font-size: 18px; margin-top: 12px; padding: 12px 30px; }
+    .site-nav.nav-open { color: #f5f1ea; }
+    .site-nav.nav-open::before { opacity: 0; }
+    .nav-open .nav-links {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity .35s ease, transform .35s ease;
+    }
+  }
+  @media (max-width: 599px) {
+    .nav-logo .mark { width: 18px; height: 25px; }
+    .nav-logo .name { font-size: 17px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav, .site-nav *, .site-nav::before { transition: none !important; }
+  }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.css">
+</head>
+<body>
+
+<header class="site-nav" id="site-nav">
+  <a class="nav-logo" href="#banner" aria-label="Museum of Arts &amp; Heritage, back to top">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="name">Museum of Arts &amp; Heritage</span>
+  </a>
+  <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+    <span></span><span></span><span></span>
+  </button>
+  <nav aria-label="Main">
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#banner">Home</a></li>
+      <li><a href="#whats-new">What’s New</a></li>
+      <li><a href="#collections">Collections</a></li>
+      <li><a href="#events">Events</a></li>
+      <li><a href="#visit">Visit</a></li>
+      <li><a class="nav-cta" href="#visit">Plan Your Visit</a></li>
+    </ul>
+  </nav>
+</header>
+
+
+<section class="banner" id="banner" aria-label="Nativity stained glass window">
+  <img id="photo" src="stained-glass.jpg" alt="Stained glass window of the Nativity">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="banner-fade" aria-hidden="true"></div>
+</section>
+
+<section class="whats-new" id="whats-new" aria-labelledby="whats-new-title">
+  <h2 id="whats-new-title">What’s New</h2>
+  <ul class="events">
+    <li class="event">
+      <img src="images/ancient.jpg" alt="Ancient Egyptian papyrus showing seated figures and hieroglyphs" loading="lazy">
+      <div class="event-body">
+        <h3>Treasures of Ancient Civilization</h3>
+        <p class="tags">History | Ancient Artifacts</p>
+        <p class="desc">Explore rare objects and artifacts that reveal the traditions, beliefs, and everyday lives of ancient civilizations.</p>
+        <p class="dates">January 2026 to March 2026</p>
+        <a class="btn-outline" href="#">Learn More</a>
+      </div>
+    </li>
+    <li class="event">
+      <img src="images/painting.jpg" alt="Baroque ceiling painting of figures among clouds" loading="lazy">
+      <div class="event-body">
+        <h3>Expression through Canvas</h3>
+        <p class="tags">Fine Arts | Painting</p>
+        <p class="desc">Experience a curated selection of paintings capturing different perspectives, emotions, and artistic movements.</p>
+        <p class="dates">October 2026 to February 2027</p>
+        <a class="btn-outline" href="#">Learn More</a>
+      </div>
+    </li>
+    <li class="event">
+      <img src="images/ceramics.jpg" alt="Three blue and white porcelain jars on carved red wooden stands" loading="lazy">
+      <div class="event-body">
+        <h3>The Beauty of Ceramics</h3>
+        <p class="tags">Decorative Arts | Ceramics</p>
+        <p class="desc">Admire beautifully crafted ceramic pieces that celebrate traditional craftsmanship and cultural heritage.</p>
+        <p class="dates">December 2026 to May 2027</p>
+        <a class="btn-outline" href="#">Learn More</a>
+      </div>
+    </li>
+  </ul>
+</section>
+
+<section class="featured" id="featured" aria-labelledby="featured-title">
+  <figure class="featured-media">
+    <img src="stained-glass.jpg" alt="Detail of the Nativity window: Mary in a blue mantle beside the Christ Child" loading="lazy">
+    <figcaption>The Nativity Window, detail</figcaption>
+  </figure>
+  <div class="featured-body">
+    <p class="eyebrow">Featured Masterpiece</p>
+    <h2 id="featured-title">The Nativity Window</h2>
+    <p class="meta">Stained glass and lead · Late 19th century · Gallery of Light</p>
+    <p class="lead">Joseph, Mary and the Christ Child glow in deep reds, blues and golds in one of the most treasured works in our collection.</p>
+    <p class="lead">Hand-painted, kiln-fired and set piece by piece in lead, the window was made to catch the morning sun. Its colours still change through the day, just as its makers intended.</p>
+    <dl class="facts">
+      <div><dt>Panels</dt><dd>12</dd></div>
+      <div><dt>Glass pieces</dt><dd>1,400+</dd></div>
+      <div><dt>Height</dt><dd>4.2 m</dd></div>
+    </dl>
+    <a class="btn-outline" href="#">Discover the Story</a>
+  </div>
+</section>
+
+<section class="collections" id="collections" aria-labelledby="collections-title">
+  <p class="eyebrow">Our Collections</p>
+  <h2 id="collections-title">Explore the Collections</h2>
+  <p class="intro">Three galleries, thousands of years of human creativity. Step into the worlds of warriors, painters and sculptors, and see their work up close.</p>
+  <ul class="collection-grid">
+    <li><a class="collection-card" href="#">
+      <div class="photo"><img src="images/armour.jpg" alt="Japanese samurai armour with a gilded horned helmet and orange silk lacing" loading="lazy" style="object-position: 50% 6%"></div>
+      <div class="text">
+        <span class="kicker">Arms &amp; Armour</span>
+        <h3>The Way of the Samurai</h3>
+        <p>Lacquered plates, silk lacing and gilded crests. Discover how Japan’s warrior class turned protection into art, and the craftsmen who built armour worthy of a lord.</p>
+        <span class="more">Explore the collection</span>
+      </div>
+    </a></li>
+    <li><a class="collection-card" href="#">
+      <div class="photo"><img src="images/gallery-paintings.jpg" alt="A visitor studying a Madonna and Child painting in an ornate gold frame" loading="lazy" style="object-position: 55% 45%"></div>
+      <div class="text">
+        <span class="kicker">European Paintings</span>
+        <h3>The Old Masters</h3>
+        <p>Stand face to face with Europe’s great painters. Tender Madonnas, soaring altarpieces and candlelit portraits reveal centuries of faith, beauty and devotion on canvas.</p>
+        <span class="more">Explore the collection</span>
+      </div>
+    </a></li>
+    <li><a class="collection-card" href="#">
+      <div class="photo"><img src="images/sculpture.jpg" alt="A visitor walking past a row of Roman marble statues and an emperor in an arched niche" loading="lazy" style="object-position: 42% 50%"></div>
+      <div class="text">
+        <span class="kicker">Classical Sculpture</span>
+        <h3>Gods, Emperors &amp; Marble</h3>
+        <p>Walk among emperors and goddesses carved two thousand years ago. Our hall of Greek and Roman marble brings the ancient Mediterranean back to life.</p>
+        <span class="more">Explore the collection</span>
+      </div>
+    </a></li>
+  </ul>
+  <a class="btn-outline" href="#">View All Collections</a>
+</section>
+
+<section class="symphony" id="events" aria-labelledby="symphony-title">
+  <div class="symphony-media">
+    <img src="images/symphony.jpg" alt="An orchestra performing on stage in a concert hall full of audience" loading="lazy">
+  </div>
+  <h2 id="symphony-title">A Symphony of Art</h2>
+  <p class="symphony-text">Experience the beauty of live orchestral music in an unforgettable evening at the museum. Enjoy the timeless compositions of legendary composers Ludwig van Beethoven and Camille Saint-Saëns, brought to life through captivating melodies and extraordinary performances. Celebrate the harmony of art, culture, and music in one remarkable setting.</p>
+  <a class="btn-outline" href="#">Book Now</a>
+  <address class="symphony-details">
+    January 5<br>
+    7:00pm<br>
+    Grand Museum Hall
+  </address>
+</section>
+
+<section class="visit" id="visit" aria-label="Plan your visit">
+  <div class="visit-top">
+    <div>
+      <h2 id="admission-title">Admission</h2>
+      <table aria-labelledby="admission-title">
+        <thead>
+          <tr><th scope="col">Visitor</th><th scope="col" class="num">Admission</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Adults</td><td class="num">$18.00 CAD</td></tr>
+          <tr><td>Seniors (65+)</td><td class="num">$14.00 CAD</td></tr>
+          <tr><td>Students</td><td class="num">$12.00 CAD</td></tr>
+          <tr><td>Children (6–12)</td><td class="num">$8.00 CAD</td></tr>
+          <tr><td>Children (5 and under)</td><td class="num">Free</td></tr>
+          <tr><td>Family Pass (2 Adults + 2 Children)</td><td class="num">$45.00 CAD</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h2 id="hours-title">Hours</h2>
+      <table aria-labelledby="hours-title">
+        <thead>
+          <tr><th scope="col">Day</th><th scope="col" class="num">Hours</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Monday</td><td class="num">10:00 AM – 5:00 PM</td></tr>
+          <tr><td>Tuesday</td><td class="num">10:00 AM – 5:00 PM</td></tr>
+          <tr><td>Wednesday</td><td class="num">10:00 AM – 5:00 PM</td></tr>
+          <tr><td>Thursday</td><td class="num">10:00 AM – 8:00 PM</td></tr>
+          <tr><td>Friday</td><td class="num">10:00 AM – 5:00 PM</td></tr>
+          <tr><td>Saturday</td><td class="num">10:00 AM – 5:00 PM</td></tr>
+          <tr class="closed"><td>Sunday</td><td class="num">CLOSED</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="visit-location">
+    <h2>Location</h2>
+    <div class="visit-location-body">
+      <div>
+        <h3>Museum of Arts &amp; Heritage</h3>
+        <address>
+          <p>123 Heritage Avenue<br>Calgary, Alberta, Canada</p>
+          <p><strong>Postal Code:</strong> T2P 1J9</p>
+        </address>
+      </div>
+      <div>
+        <h3>Visitor Information</h3>
+        <ul>
+          <li>Last admission is 30 minutes before closing.</li>
+          <li>Children under 12 must be accompanied by an adult.</li>
+          <li>Photography is permitted in selected exhibition areas.</li>
+          <li>Special exhibitions and events may require separate tickets.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="footer-main">
+    <div class="footer-brand">
+      <p class="name">Museum of Arts &amp; Heritage</p>
+      <p>Where history, art and music meet. Explore centuries of craftsmanship, culture and creativity under one roof.</p>
+    </div>
+
+    <div class="footer-col">
+      <h3>Visit</h3>
+      <address>123 Heritage Avenue<br>Calgary, Alberta, Canada<br>T2P 1J9</address>
+      <p class="muted">Mon–Sat · 10 AM – 5 PM<br>Thursday until 8 PM<br>Closed Sundays</p>
+    </div>
+
+    <nav class="footer-col" aria-label="Explore">
+      <h3>Explore</h3>
+      <ul>
+        <li><a href="#whats-new">What’s New</a></li>
+        <li><a href="#collections">Collections</a></li>
+        <li><a href="#events">A Symphony of Art</a></li>
+        <li><a href="#visit">Admission &amp; Hours</a></li>
+        <li><a href="#visit">Location</a></li>
+      </ul>
+    </nav>
+
+    <nav class="footer-col" aria-label="Follow us">
+      <h3>Follow</h3>
+      <ul>
+        <li><a href="#">Instagram</a></li>
+        <li><a href="#">Facebook</a></li>
+        <li><a href="#">YouTube</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="footer-bottom">
+    <p>© 2026 Museum of Arts &amp; Heritage. All rights reserved.</p>
+    <ul>
+      <li><a href="#">Privacy Policy</a></li>
+      <li><a href="#">Terms of Use</a></li>
+      <li><a href="#banner">Back to top ↑</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // ---- Tweakables ----
+  const LIGHT_RADIUS = 0.27;  // size of the glowing glass, as a fraction of the banner's longer side
+  const BEAM_LENGTH  = 14;    // how far the beams travel, relative to LIGHT_RADIUS
+  const EXPOSURE     = 1.9;   // beam brightness
+  const FADE_IN      = 0.014; // how slowly the light builds up (smaller = slower)
+  const FADE_OUT     = 0.006; // how slowly it dies after the pointer leaves (smaller = slower)
+  const FADE_DELAY   = 800;   // ms the light lingers after the pointer leaves, before fading
+  const FOLLOW       = 0.05;  // how quickly the light follows the pointer
+
+  // Touch devices (phones, tablets) have no cursor, so the light drifts on its own.
+  const WANDER_SPEED  = 4.5;  // drift speed: 1 = very slow, 4.5 = default, 6+ = brisk
+  const WANDER_RESUME = 3000; // ms after a mouse leaves (e.g. iPad with mouse) before the drift resumes
+
+  // Framing
+  const FACES_X       = 0.52; // horizontal centre between Joseph's and Mary's faces (0..1 across the photo)
+  const MIN_VISIBLE_W = 0.36; // never show less than this much of the photo's width (keeps both faces in)
+  const PHONE_MAX_W   = 600;  // banner widths (CSS px) below this count as a phone: plain centred fill, no reframing
+  const MAX_LIGHT_BASE = 1440; // light size stops growing beyond this screen size (CSS px), so big screens aren't brighter
+
+  const banner = document.getElementById('banner');
+  const photo  = document.getElementById('photo');
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+  if (!gl) return; // fallback: the dim <img> stays visible
+
+  const vert = `
+    attribute vec2 aPos;
+    varying vec2 vUv;
+    void main() {
+      vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5); // (0,0) = top-left
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }`;
+
+  // Shared by both passes
+  const common = `
+    precision highp float;
+    varying vec2 vUv;
+    uniform sampler2D uTex;
+    uniform vec2  uRes;        // full canvas size in px (light sizes are measured in these px)
+    uniform vec2  uScale;      // object-fit: cover mapping
+    uniform vec2  uOffset;
+    uniform vec2  uMouse;      // light position, 0..1
+    uniform float uRadius;     // glowing glass radius in px
+    uniform float uOn;         // 0..1 light build-up
+    uniform float uLen;        // beam reach in px
+    uniform float uExposure;
+
+    vec3 img(vec2 uv) {
+      vec2 t = uv * uScale + uOffset;
+      // Outside the photo (the space above it on tall phones): plain dark background
+      if (t.x < 0.0 || t.x > 1.0 || t.y < 0.0 || t.y > 1.0) return vec3(0.0);
+      vec3 c = texture2D(uTex, t).rgb;
+      // When the photo is pushed down, soften its top edge into the background
+      if (uOffset.y < 0.0) c *= smoothstep(0.0, 0.06, t.y);
+      return c;
+    }
+
+    vec3 saturate3(vec3 c, float s) {
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      return mix(vec3(l), c, s);
+    }
+
+    float spot(vec2 uv, float radius) {
+      float r = length((uv - uMouse) * uRes) / radius;
+      return 1.0 - smoothstep(0.0, 1.0, r);
+    }
+
+    // The light that passes through the glass: bright, saturated glass colours.
+    // Dark lead lines let almost nothing through, which is what carves the beams into shafts.
+    vec3 emitted(vec2 uv) {
+      vec3 c = saturate3(img(uv), 1.3);
+      vec3 b = max(c - 0.15, 0.0);
+      return b * b * 2.2 * spot(uv, uRadius);
+    }
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  `;
+
+  // Pass 1 (expensive, LOW resolution): volumetric light shafts.
+  // The beams are soft, so rendering them small and scaling up looks the same
+  // but costs a fraction of the work.
+  const fragRays = common + `
+    const int SAMPLES = 80;
+    void main() {
+      vec2 uv = vUv;
+      vec2 delta = (uv - uMouse) * 0.97 / float(SAMPLES);
+      vec2 p = uv - delta * hash(gl_FragCoord.xy);
+      float illum = 1.0;
+      vec3 sum = vec3(0.0);
+      for (int i = 0; i < SAMPLES; i++) {
+        p -= delta;
+        sum += emitted(p) * illum;
+        illum *= 0.985;
+      }
+      sum /= float(SAMPLES);
+
+      // Beams fade with distance; uLen grows as the light builds up
+      float dist = length((uv - uMouse) * uRes);
+      float reach = exp(-dist / max(uLen, 1.0));
+      vec3 rays = sum * uExposure * reach * uOn * vec3(1.06, 1.0, 0.9); // a touch of warm sunlight
+      gl_FragColor = vec4(1.0 - exp(-rays), 1.0);   // squeeze into 0..1 so it fits the texture
+    }`;
+
+  // Pass 2 (cheap, FULL resolution): the sharp glass, plus the beams from pass 1.
+  const fragComposite = common + `
+    uniform sampler2D uRays;
+    void main() {
+      vec2 uv = vUv;
+      vec3 c = img(uv);
+
+      // Unlit window vs. glass lit from behind
+      vec3 dim = saturate3(c, 0.8) * 0.38;
+      vec3 lit = saturate3(c, 1.25) * 1.2;
+      vec3 col = mix(dim, lit, spot(uv, uRadius * 1.5) * uOn);
+
+      // Beams (unsqueezed back to their real strength)
+      vec3 enc = min(texture2D(uRays, vec2(uv.x, 1.0 - uv.y)).rgb, vec3(0.996));
+      vec3 rays = -log(1.0 - enc);
+
+      // Soft core where the light is strongest
+      float core = pow(spot(uv, uRadius * 0.9), 2.0) * 0.04 * uOn;
+
+      vec3 light = rays + vec3(1.0, 0.96, 0.88) * core;
+      light = (1.0 - exp(-light)) * 0.8;         // soft roll-off so beams never clip harshly
+      col = col + light * (1.0 - col * 0.5);     // screen-like blend over the glass
+      gl_FragColor = vec4(min(col, 1.0), 1.0);
+    }`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const NAMES = ['uTex','uRes','uScale','uOffset','uMouse','uRadius','uOn','uLen','uExposure','uRays'];
+  function program(fragSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vert));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fragSrc));
+    gl.bindAttribLocation(p, 0, 'aPos');
+    gl.linkProgram(p);
+    const u = {};
+    NAMES.forEach(n => u[n] = gl.getUniformLocation(p, n));
+    return { p, u };
+  }
+  const raysProg = program(fragRays);
+  const compProg = program(fragComposite);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // Off-screen target for the low-resolution beams
+  const RAYS_SCALE = 0.5;      // beams are drawn at half size, then smoothly scaled up
+  const RAYS_MAX_PX = 650000;  // ...and never more than this many pixels, even on huge screens
+  const raysTex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, raysTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE0);
+  const fbo = gl.createFramebuffer();
+  let RW = 1, RH = 1;
+
+  let W = 0, H = 0, imgW = 1, imgH = 1, ready = false;
+  const target = { x: 0.5, y: 0.5 }, pos = { x: 0.5, y: 0.5 };
+  let on = 0, onTarget = 0, needsDraw = true;
+
+  function resize() {
+    const r = banner.getBoundingClientRect();
+    cssW = r.width;
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    W = Math.round(r.width * dpr);
+    H = Math.round(r.height * dpr);
+    canvas.width = W; canvas.height = H;
+
+    let s = RAYS_SCALE;
+    if (W * H * s * s > RAYS_MAX_PX) s = Math.sqrt(RAYS_MAX_PX / (W * H));
+    RW = Math.max(1, Math.round(W * s));
+    RH = Math.max(1, Math.round(H * s));
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, raysTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, RW, RH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, raysTex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    needsDraw = true;
+  }
+
+  // Framing: fill the screen, but always keep Joseph's and Mary's faces in view.
+  // On tall/narrow screens the photo is zoomed out just enough to fit both faces,
+  // and pushed down so the empty space sits above it.
+  let photoTop = 0; // where the photo starts on screen (0..1), > 0 when pushed down
+  let cssW = 0, dpr = 1;     // banner width in CSS px (phone vs. tablet/desktop)
+  const cover = { sx: 1, sy: 1, ox: 0, oy: 0 };
+  function computeCover() {
+    const A = W / H, a = imgW / imgH;
+    let vw = 1, vh = 1;                       // fraction of the photo visible
+    if (A < a) vw = A / a; else vh = a / A;   // plain "cover"
+    if (cssW < PHONE_MAX_W) {                 // phone: keep the original centred fill
+      photoTop = 0;
+      Object.assign(cover, { sx: vw, sy: vh, ox: (1 - vw) / 2, oy: (1 - vh) / 2 });
+      return;
+    }
+    if (vw < MIN_VISIBLE_W) {                 // too narrow for both faces -> zoom out
+      vw = MIN_VISIBLE_W;
+      vh = vw * a / A;
+    }
+    const ox = Math.min(Math.max(FACES_X - vw / 2, 0), 1 - vw);
+    const oy = vh <= 1 ? 0          // crop from the bottom only, so heads are never cut
+                       : 1 - vh;    // photo shorter than screen: push it down to the bottom
+    photoTop = vh > 1 ? (vh - 1) / vh : 0;
+    Object.assign(cover, { sx: vw, sy: vh, ox, oy });
+  }
+
+  function loadTexture(image) {
+    const tex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    imgW = image.naturalWidth; imgH = image.naturalHeight;
+    ready = true;
+    canvas.classList.add('ready');
+    needsDraw = true;
+  }
+
+  function setTarget(e) {
+    const r = banner.getBoundingClientRect();
+    target.x = (e.clientX - r.left) / r.width;
+    target.y = (e.clientY - r.top) / r.height;
+  }
+  // ---- Modes ----
+  // 'cursor': light follows a real mouse/trackpad/pen (desktop, or an iPad with a mouse).
+  // 'wander': no cursor (phone/tablet touch) -> the light drifts slowly by itself.
+  const noCursorDevice = matchMedia('(hover: none), (pointer: coarse)');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Preview aid: index.html?light=wander forces the touch-device drift on any device.
+  const forceWander = new URLSearchParams(location.search).get('light') === 'wander';
+  let mode = (forceWander || noCursorDevice.matches) ? 'wander' : 'cursor';
+  let fadeTimer = null, resumeTimer = null;
+  if (mode === 'wander') onTarget = 1;
+
+  const isCursor = e => !forceWander && (e.pointerType === 'mouse' || e.pointerType === 'pen');
+
+  const lightUp = () => {
+    clearTimeout(fadeTimer); clearTimeout(resumeTimer);
+    fadeTimer = resumeTimer = null;
+    mode = 'cursor';
+    onTarget = 1;
+  };
+
+  function startWander() {
+    clearTimeout(fadeTimer); clearTimeout(resumeTimer);
+    mode = 'wander';
+    onTarget = 1;
+  }
+
+  banner.addEventListener('pointerenter', e => {
+    if (!isCursor(e)) return;           // fingers don't steer the light
+    setTarget(e);
+    if (on < 0.02) { pos.x = target.x; pos.y = target.y; }
+    lightUp();
+  });
+  banner.addEventListener('pointermove', e => {
+    if (!isCursor(e)) return;
+    setTarget(e);
+    lightUp();
+  });
+  banner.addEventListener('pointerleave', e => {
+    if (!isCursor(e) || mode !== 'cursor') return;
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => { onTarget = 0; }, FADE_DELAY); // linger, then fade slowly
+    // On a touch device (e.g. iPad whose mouse left the banner), go back to drifting.
+    if (noCursorDevice.matches) {
+      resumeTimer = setTimeout(startWander, FADE_DELAY + WANDER_RESUME);
+    }
+  });
+  // e.g. a mouse is plugged into / removed from a tablet
+  noCursorDevice.addEventListener?.('change', ev => {
+    if (ev.matches && onTarget === 0) startWander();
+  });
+  window.addEventListener('resize', resize);
+
+  // ---- Performance: only draw when the banner can actually be seen ----
+  let bannerVisible = true;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(entries => {
+      bannerVisible = entries[entries.length - 1].isIntersecting;
+      if (bannerVisible) needsDraw = true;
+    }).observe(banner);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) needsDraw = true; });
+
+  // Slow, smooth, never-repeating-looking path across the window (layered sine waves)
+  function wanderPoint(seconds) {
+    const s = seconds * WANDER_SPEED;
+    return {
+      x: 0.5 + 0.30 * Math.sin(s * 0.105 + 1.3) + 0.10 * Math.sin(s * 0.237 + 4.1),
+      y: 0.45 + 0.22 * Math.sin(s * 0.083 + 0.7) + 0.08 * Math.sin(s * 0.191 + 2.2)
+    };
+  }
+
+  const easeOut = x => 1 - Math.pow(1 - x, 3);
+
+  function setShared(P, R, grow) {
+    const u = P.u;
+    gl.uniform1i(u.uTex, 0);
+    gl.uniform2f(u.uRes, W, H);
+    gl.uniform2f(u.uScale, cover.sx, cover.sy);
+    gl.uniform2f(u.uOffset, cover.ox, cover.oy);
+    gl.uniform2f(u.uMouse, pos.x, pos.y);
+    gl.uniform1f(u.uRadius, R * (0.6 + 0.4 * grow));
+    gl.uniform1f(u.uOn, grow);
+    gl.uniform1f(u.uLen, R * BEAM_LENGTH * (0.15 + 0.85 * grow)); // beams stretch out as they build
+    gl.uniform1f(u.uExposure, EXPOSURE);
+  }
+
+  // What was last drawn, so an unchanged picture isn't redrawn every frame
+  const last = { x: -1, y: -1, on: -1 };
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (mode === 'wander') {
+      const w = reduceMotion ? { x: 0.5, y: 0.45 } : wanderPoint(performance.now() / 1000);
+      target.x = w.x;
+      target.y = photoTop + w.y * (1 - photoTop); // keep the drift on the photo, not the empty space above
+      if (on < 0.02) { pos.x = target.x; pos.y = target.y; }
+    }
+    const rate = onTarget > on ? FADE_IN : FADE_OUT;
+    on += (onTarget - on) * rate;
+    if (Math.abs(onTarget - on) < 0.0005) on = onTarget;
+    pos.x += (target.x - pos.x) * FOLLOW;
+    pos.y += (target.y - pos.y) * FOLLOW;
+
+    if (!ready || !bannerVisible || document.hidden) return;   // nobody can see it: skip the work
+
+    // Skip the draw if the light hasn't visibly moved or changed brightness
+    const changed = (on > 0 && (Math.abs(pos.x - last.x) > 0.0002 || Math.abs(pos.y - last.y) > 0.0002)) ||
+                    Math.abs(on - last.on) > 0.0005 || (on === 0) !== (last.on === 0);
+    if (!needsDraw && !changed) return;
+    last.x = pos.x; last.y = pos.y; last.on = on;
+    needsDraw = false;
+
+    computeCover();
+    const R = Math.min(Math.max(W, H), MAX_LIGHT_BASE * dpr) * LIGHT_RADIUS;
+    const grow = easeOut(on);
+
+    // Pass 1: beams into the small off-screen texture (skipped when the light is fully off)
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, null);     // can't read the texture we're drawing into
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, RW, RH);
+    if (grow > 0) {
+      gl.useProgram(raysProg.p);
+      setShared(raysProg, R, grow);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else {
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+
+    // Pass 2: sharp glass + scaled-up beams, at full resolution
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, raysTex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(compProg.p);
+    setShared(compProg, R, grow);
+    gl.uniform1i(compProg.u.uRays, 1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  resize();
+  if (photo.complete && photo.naturalWidth) loadTexture(photo);
+  else photo.addEventListener('load', () => loadTexture(photo));
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<!-- Smooth scrolling (Lenis). Mouse wheel and trackpad glide; touch screens keep their own native scrolling. -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+<script>
+(() => {
+  if (!window.Lenis || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  window.lenis = new Lenis({
+    duration: 1.1,                                      // seconds a scroll takes to settle
+    easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    anchors: {                                          // "Back to top", menu links etc. glide too,
+      offset: -(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 84) // stopping just below the menu bar
+    },
+    autoRaf: true
+  });
+})();
+</script>
+<!-- Sticky menu bar: glass over the banner, solid once the banner has scrolled away -->
+<script>
+(() => {
+  const nav = document.getElementById('site-nav');
+  const banner = document.getElementById('banner');
+  const toggle = nav.querySelector('.nav-toggle');
+
+  function update() {
+    const solid = banner.getBoundingClientRect().bottom <= nav.offsetHeight;
+    nav.classList.toggle('is-solid', solid);
+  }
+  addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update);
+  update();
+
+  // Tablet/phone menu
+  function setOpen(open) {
+    nav.classList.toggle('nav-open', open);
+    toggle.setAttribute('aria-expanded', open);
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (window.lenis) open ? window.lenis.stop() : window.lenis.start();
+  }
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('nav-open')));
+  nav.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => setOpen(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+  matchMedia('(min-width: 1200px)').addEventListener('change', e => { if (e.matches) setOpen(false); });
+})();
+</script>
+</body>
+</html>
