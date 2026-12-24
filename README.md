@@ -29,4 +29,6 @@ Then open http://localhost:8765.
 
 - `index.html`: the whole page (styles and scripts included)
 - `stained-glass.jpg`, `images/`: photos
+- `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`: browser tab and home-screen icons
+- `images/og-image.jpg`: the preview image shown when the link is shared
 - `fonts/Amstelvar-Roman.ttf`: the Amstelvar typeface (SIL Open Font License)
